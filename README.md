@@ -1,6 +1,6 @@
 > A Chrome extension that detects AI-generated "slop" posts in your LinkedIn feed and neutralizes them (collapse, blur, or badge) — no network calls, no LLM API, purely local pattern scoring.
 
-## How detection works
+## Overview
 
 `src/detector.ts` scores each post's text against weighted categories grounded in documented AI-slop tells: humble-brag openers ("I'm thrilled to
 announce..."), AI cliché phrases ("let that sink in", "game-changer"), engagement bait ("Agree? 👇"), emoji-bullet listicle formatting, and buzzword density. The extension compares the total score against a threshold from the popup's sensitivity preset (Strict / Balanced / Lenient).

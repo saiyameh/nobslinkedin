@@ -41,5 +41,5 @@ counts.
   disable the extension.
 - Settings changes re-render already-flagged posts on the current page
   without a reload. Newly loaded posts pick up changes automatically.
-- The icon (`icons/favicon.png`, resized to 16/48/128px) is wired into
-  both `manifest.json`'s `icons` and `action.default_icon` fields.
+- `manifest.json` wires the icon (`icons/favicon.png`, resized to
+  16/48/128px) into its `icons` and `action.default_icon` fields.

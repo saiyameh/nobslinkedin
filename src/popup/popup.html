@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>NO BS LinkedIn</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header>
+      <h1>NO BS LinkedIn</h1>
+      <label class="switch">
+        <input type="checkbox" id="enabled-toggle" />
+        <span class="slider"></span>
+      </label>
+    </header>
+
+    <section class="stats">
+      <div class="stat">
+        <span class="stat-value" id="stat-today">0</span>
+        <span class="stat-label">flagged today</span>
+      </div>
+      <div class="stat">
+        <span class="stat-value" id="stat-total">0</span>
+        <span class="stat-label">flagged total</span>
+      </div>
+    </section>
+
+    <section class="field">
+      <label for="mode-select">Mode</label>
+      <select id="mode-select">
+        <option value="collapse">Collapse</option>
+        <option value="blur">Blur</option>
+        <option value="badge">Badge only</option>
+        <option value="off">Off (detect only)</option>
+      </select>
+    </section>
+
+    <section class="field">
+      <label for="strictness-select">Sensitivity</label>
+      <select id="strictness-select">
+        <option value="strict">Strict</option>
+        <option value="balanced">Balanced</option>
+        <option value="lenient">Lenient</option>
+      </select>
+    </section>
+
+    <footer>Reload LinkedIn after changing settings for existing posts.</footer>
+
+    <script src="popup.js"></script>
+  </body>
+</html>

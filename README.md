@@ -9,7 +9,7 @@ announce..."), AI cliché phrases ("let that sink in", "game-changer"), engageme
 
 ```sh
 npm install
-npm run build     # one-off build into dist/
+npm run build      # one-off build into dist/
 npm run watch      # rebuild on change
 npm run typecheck  # type-check without emitting
 ```

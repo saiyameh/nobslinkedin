@@ -2,15 +2,15 @@
 
 ## Overview
 
-`src/detector.ts` scores each post's text against weighted categories grounded in documented AI-slop tells: humble-brag openers ("I'm thrilled to
-announce..."), AI cliché phrases ("let that sink in", "game-changer"), engagement bait ("Agree? 👇"), emoji-bullet listicle formatting, and buzzword density. The extension compares the total score against a threshold from the popup's sensitivity preset (Strict / Balanced / Lenient).
+`src/detector.ts` scores each post's text against weighted categories grounded in documented AI-slop tells: humble-brag openers ("I'm thrilled to announce..."), AI cliché phrases ("let that sink in", "game-changer"), engagement bait ("Agree? 👇"), emoji-bullet listicle formatting, and buzzword density. The extension compares the total score against a threshold from the popup's sensitivity preset (Strict / Balanced / Lenient).
 
 ## Build
 
 ```sh
 npm install
 npm run build      # one-off build into dist/
-npm run watch      # rebuild on change
+npm run watch      # rebuild code and copy changed static assets
+npm test           # run regression checks
 npm run typecheck  # type-check without emitting
 ```
 
@@ -26,6 +26,7 @@ Click the extension icon to change the manipulation mode, sensitivity preset, or
 
 ## Notes
 
-- Detection and stats tracking happen even in "Off" mode (mode="off" disables visual manipulation only). Use the header toggle to fully disable the extension.
-- Settings changes re-render already-flagged posts on the current page without a reload. Newly loaded posts pick up changes automatically.
-- `manifest.json` wires the icon (`icons/favicon.png`, resized to 16/48/128px) into its `icons` and `action.default_icon` fields.
+- Detection and stats tracking continue in "Off" mode because it disables only visual manipulation. The header toggle fully disables detection and restores hidden posts.
+- Mode and sensitivity changes re-evaluate posts already loaded on the current page. Late-rendered and newly loaded posts are scored automatically.
+- The daily count resets at local midnight. Counts are best-effort when multiple LinkedIn tabs flag posts simultaneously.
+- `manifest.json` uses the 16, 48, and 128px files in `icons/` for the extension and toolbar icons.

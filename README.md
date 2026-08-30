@@ -24,4 +24,6 @@ npm run typecheck  # type-check without emitting
 
 Click the extension icon to change the manipulation mode, sensitivity preset, or turn detection off entirely, and to see today's/total flagged counts.
 
-**Note:** Detection and stats tracking continue in "Off" mode because it disables only visual manipulation. The header toggle fully disables detection and restores hidden posts.
+## Note
+
+Detection and stats tracking continue in "Off" mode because it disables only visual manipulation. The header toggle fully disables detection and restores hidden posts.

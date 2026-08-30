@@ -24,9 +24,4 @@ npm run typecheck  # type-check without emitting
 
 Click the extension icon to change the manipulation mode, sensitivity preset, or turn detection off entirely, and to see today's/total flagged counts.
 
-## Notes
-
-- Detection and stats tracking continue in "Off" mode because it disables only visual manipulation. The header toggle fully disables detection and restores hidden posts.
-- Mode and sensitivity changes re-evaluate posts already loaded on the current page. Late-rendered and newly loaded posts are scored automatically.
-- The daily count resets at local midnight. Counts are best-effort when multiple LinkedIn tabs flag posts simultaneously.
-- `manifest.json` uses the 16, 48, and 128px files in `icons/` for the extension and toolbar icons.
+**Note:** Detection and stats tracking continue in "Off" mode because it disables only visual manipulation. The header toggle fully disables detection and restores hidden posts.

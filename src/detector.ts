@@ -84,10 +84,6 @@ export interface ScoreResult {
   reasons: string[];
 }
 
-function countMatches(text: string, patterns: RegExp[]): boolean {
-  return patterns.some((p) => p.test(text));
-}
-
 function buzzwordDensity(text: string, wordCount: number): number {
   if (wordCount === 0) return 0;
   const lower = text.toLowerCase();
@@ -106,11 +102,12 @@ function emojiBulletLineCount(text: string): number {
 }
 
 export function scorePost(text: string): ScoreResult {
+  text = text.replace(/[‘’]/g, "'");
   const reasons: string[] = [];
   let score = 0;
 
   for (const category of CATEGORIES) {
-    if (countMatches(text, category.patterns)) {
+    if (category.patterns.some((pattern) => pattern.test(text))) {
       score += category.weight;
       reasons.push(category.name);
     }
@@ -144,8 +141,3 @@ export const THRESHOLDS: Record<Strictness, number> = {
   balanced: 6,
   lenient: 9,
 };
-
-export function isSlop(text: string, strictness: Strictness): ScoreResult & { flagged: boolean } {
-  const result = scorePost(text);
-  return { ...result, flagged: result.score >= THRESHOLDS[strictness] };
-}

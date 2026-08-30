@@ -11,14 +11,12 @@ import {
 const POST_SELECTOR = ".feed-shared-update-v2, [data-urn^='urn:li:activity']";
 const TEXT_SELECTOR =
   ".update-components-text, .feed-shared-update-v2__description, .feed-shared-text";
-const PROCESSED_ATTR = "data-nbsl-processed";
 
 let settings: Settings = DEFAULT_SETTINGS;
 let stats: Stats = DEFAULT_STATS;
 
-// Flagged posts we've already scored, so a settings change can
-// re-render them without re-running the detector.
-const flagged = new Map<HTMLElement, { score: number; reasons: string[] }>();
+type ScoredPost = ReturnType<typeof scorePost> & { text: string; counted: boolean };
+const scored = new Map<HTMLElement, ScoredPost>();
 
 function extractText(card: HTMLElement): string {
   const nodes = card.querySelectorAll<HTMLElement>(TEXT_SELECTOR);
@@ -46,6 +44,7 @@ function rollStatsIfNewDay(): void {
 }
 
 async function recordFlag(): Promise<void> {
+  // ponytail: per-tab writes can race; add a service worker if exact cross-tab counts matter.
   rollStatsIfNewDay();
   stats = {
     ...stats,
@@ -77,17 +76,22 @@ function applyManipulation(card: HTMLElement, info: { score: number; reasons: st
 
   if (settings.mode === "blur") {
     card.classList.add("nbsl-blurred");
-    const bar = document.createElement("div");
+    const bar = document.createElement("button");
+    bar.type = "button";
     bar.className = "nbsl-bar nbsl-bar--blur";
     bar.textContent = `🤖 Blurred as AI slop (score ${info.score}) — click to reveal`;
-    bar.addEventListener("click", () => card.classList.remove("nbsl-blurred"));
+    bar.addEventListener("click", () => {
+      card.classList.remove("nbsl-blurred");
+      bar.remove();
+    });
     card.prepend(bar);
     return;
   }
 
   if (settings.mode === "collapse") {
     card.classList.add("nbsl-collapsed");
-    const bar = document.createElement("div");
+    const bar = document.createElement("button");
+    bar.type = "button";
     bar.className = "nbsl-bar nbsl-bar--collapse";
     bar.textContent = `🤖 Collapsed as AI slop (score ${info.score}) — ${reasonText}. Show anyway?`;
     bar.addEventListener("click", () => {
@@ -98,20 +102,30 @@ function applyManipulation(card: HTMLElement, info: { score: number; reasons: st
   }
 }
 
-async function processPost(card: HTMLElement): Promise<void> {
-  if (card.hasAttribute(PROCESSED_ATTR)) return;
-  card.setAttribute(PROCESSED_ATTR, "1");
+function renderPost(card: HTMLElement, info: ScoredPost): void {
+  if (!settings.enabled || info.score < THRESHOLDS[settings.strictness]) {
+    clearManipulation(card);
+    return;
+  }
+  applyManipulation(card, info);
+  if (!info.counted) {
+    info.counted = true;
+    void recordFlag();
+  }
+}
+
+function processPost(card: HTMLElement): void {
   if (!settings.enabled) return;
 
   const text = extractText(card);
   if (!text.trim()) return;
+  const previous = scored.get(card);
+  if (previous?.text === text) return;
 
   const result = scorePost(text);
-  if (result.score < THRESHOLDS[settings.strictness]) return;
-
-  flagged.set(card, result);
-  applyManipulation(card, result);
-  await recordFlag();
+  const info = { ...result, text, counted: previous?.counted ?? false };
+  scored.set(card, info);
+  renderPost(card, info);
 }
 
 function scanForPosts(root: ParentNode): void {
@@ -120,29 +134,35 @@ function scanForPosts(root: ParentNode): void {
   });
 }
 
-function reapplyAllFlagged(): void {
-  for (const [card, info] of flagged) {
+function reapplyAllScored(): void {
+  for (const [card, info] of scored) {
     if (!card.isConnected) {
-      flagged.delete(card);
+      scored.delete(card);
       continue;
     }
-    applyManipulation(card, info);
+    renderPost(card, info);
   }
 }
 
 function startObserver(): void {
   const observer = new MutationObserver((mutations) => {
     for (const mutation of mutations) {
-      mutation.addedNodes.forEach((node) => {
-        if (!(node instanceof HTMLElement)) return;
-        if (node.matches(POST_SELECTOR)) {
-          void processPost(node);
-        }
-        scanForPosts(node);
-      });
+      const nodes: Node[] =
+        mutation.type === "characterData" ? [mutation.target] : Array.from(mutation.addedNodes);
+      for (const node of nodes) {
+        const element = node instanceof HTMLElement ? node : node.parentElement;
+        if (!element) continue;
+        if (element.closest(".nbsl-bar, .nbsl-badge")) continue;
+        const card = element.matches(POST_SELECTOR)
+          ? element
+          : element.closest<HTMLElement>(POST_SELECTOR);
+        if (card) void processPost(card);
+        scanForPosts(element);
+      }
     }
+    for (const card of scored.keys()) if (!card.isConnected) scored.delete(card);
   });
-  observer.observe(document.body, { childList: true, subtree: true });
+  observer.observe(document.body, { childList: true, characterData: true, subtree: true });
 }
 
 chrome.storage.onChanged.addListener((changes, area) => {
@@ -150,7 +170,8 @@ chrome.storage.onChanged.addListener((changes, area) => {
   const change = changes[STORAGE_KEYS.settings];
   if (change) {
     settings = { ...DEFAULT_SETTINGS, ...(change.newValue as Settings) };
-    reapplyAllFlagged();
+    reapplyAllScored();
+    if (settings.enabled) scanForPosts(document);
   }
 });
 

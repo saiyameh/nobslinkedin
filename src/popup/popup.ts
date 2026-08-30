@@ -5,10 +5,11 @@ const modeSelect = document.getElementById("mode-select") as HTMLSelectElement;
 const strictnessSelect = document.getElementById("strictness-select") as HTMLSelectElement;
 const statToday = document.getElementById("stat-today") as HTMLElement;
 const statTotal = document.getElementById("stat-total") as HTMLElement;
+let settings = DEFAULT_SETTINGS;
 
 async function render(): Promise<void> {
   const stored = await chrome.storage.local.get([STORAGE_KEYS.settings, STORAGE_KEYS.stats]);
-  const settings: Settings = { ...DEFAULT_SETTINGS, ...stored[STORAGE_KEYS.settings] };
+  settings = { ...DEFAULT_SETTINGS, ...stored[STORAGE_KEYS.settings] };
   const stats = { ...DEFAULT_STATS, ...stored[STORAGE_KEYS.stats] };
 
   enabledToggle.checked = settings.enabled;
@@ -21,8 +22,7 @@ async function render(): Promise<void> {
 }
 
 async function saveSettings(partial: Partial<Settings>): Promise<void> {
-  const stored = await chrome.storage.local.get(STORAGE_KEYS.settings);
-  const settings: Settings = { ...DEFAULT_SETTINGS, ...stored[STORAGE_KEYS.settings], ...partial };
+  settings = { ...settings, ...partial };
   await chrome.storage.local.set({ [STORAGE_KEYS.settings]: settings });
 }
 

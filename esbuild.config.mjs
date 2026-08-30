@@ -1,7 +1,16 @@
 import { build, context } from "esbuild";
-import { cpSync, mkdirSync } from "node:fs";
+import { cpSync, mkdirSync, rmSync, watchFile } from "node:fs";
 
-const watch = process.argv.includes("--watch");
+const watching = process.argv.includes("--watch");
+const staticAssets = [
+  ["manifest.json", "dist/manifest.json"],
+  ["src/content.css", "dist/content.css"],
+  ["src/popup/popup.html", "dist/popup.html"],
+  ["src/popup/popup.css", "dist/popup.css"],
+  ["icons/icon16.png", "dist/icons/icon16.png"],
+  ["icons/icon48.png", "dist/icons/icon48.png"],
+  ["icons/icon128.png", "dist/icons/icon128.png"],
+];
 
 const options = {
   entryPoints: {
@@ -12,26 +21,26 @@ const options = {
   bundle: true,
   format: "iife",
   target: "chrome110",
-  sourcemap: watch ? "inline" : false,
-  minify: !watch,
+  sourcemap: watching ? "inline" : false,
+  minify: !watching,
   logLevel: "info",
 };
 
 function copyStaticAssets() {
   mkdirSync("dist", { recursive: true });
-  cpSync("manifest.json", "dist/manifest.json");
-  cpSync("src/content.css", "dist/content.css");
-  cpSync("src/popup/popup.html", "dist/popup.html");
-  cpSync("src/popup/popup.css", "dist/popup.css");
-  cpSync("icons", "dist/icons", { recursive: true });
+  for (const [source, destination] of staticAssets) {
+    cpSync(source, destination, { recursive: true });
+  }
 }
 
-if (watch) {
+if (watching) {
   const ctx = await context(options);
   await ctx.watch();
   copyStaticAssets();
+  for (const [source] of staticAssets) watchFile(source, { interval: 250 }, copyStaticAssets);
   console.log("Watching for changes...");
 } else {
+  rmSync("dist", { force: true, recursive: true });
   await build(options);
   copyStaticAssets();
   console.log("Build complete.");
